@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiTo (C304) 最新架构与全量函数清单 (PR #4)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .arch-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .arch-node:hover {
+      filter: brightness(1.06);
+    }
+    .arch-node.is-dimmed {
+      opacity: 0.16;
+    }
+    .arch-edge {
+      transition: opacity 0.2s ease;
+    }
+    .arch-edge.is-dimmed {
+      opacity: 0.12;
+    }
+    .arch-node.is-selected > rect.node-box {
+      stroke-width: 3px;
+    }
+    .fn-row.is-dimmed {
+      opacity: 0.24;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#f8fafc)] text-[var(--foreground,#0f172a)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-[1320px] mx-auto space-y-4 min-w-0">
+
+    <!-- Academic Paper Figure Header & Controls -->
+    <header class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--muted-foreground,#475569)]">
+            <span>FRANKRAINRP / C304</span>
+            <span>·</span>
+            <span>MAIN @ 8f8f91a (PR #4 MERGED)</span>
+            <span>·</span>
+            <span>29 SOURCE FILES · 30/30 TESTS PASSING</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground,#0f172a)]">
+            Figure 1. BiTo 前端完整架构、全局枢纽与三人分工图（含方案 A 扩展）
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground,#475569)] leading-relaxed">
+            参照 Transformer 论文结构图风格绘制：涵盖 <code class="font-mono">8f8f91a</code> 主分支全部 28 个 JS 模块、1 个 HTML 入口及 5 套单元测试。蓝色模块已扩展 Dashboard 模块筛选、任务类型/优先级分布、内联勾选完成、最近笔记联动、<code class="font-mono">Ctrl+K</code> 全站搜索与删除撤销（Undo）。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="export-svg-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border,#cbd5e1)] bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#0f172a)] hover:opacity-90 transition cursor-pointer"
+          >
+            导出矢量 SVG
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend & Owner Filter Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--card-border,#e2e8f0)]">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-[var(--muted-foreground,#475569)] mr-1">成员配色与规模：</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border" style="border-color:#2563eb; background:rgba(59,130,246,0.14);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:#2563eb;"></span>
+            <span>冯凯多 (14 JS 文件 · 1,254 行)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border" style="border-color:#dc2626; background:rgba(239,68,68,0.13);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:#dc2626;"></span>
+            <span>Zheng Chengchao (10 JS 文件 · 1,526 行)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border" style="border-color:#16a34a; background:rgba(22,163,74,0.14);">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:#16a34a;"></span>
+            <span>Paul Chin (4 JS 文件 · 376 行)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)]">
+            <span class="w-2.5 h-2.5 rounded-full bg-[var(--muted-foreground,#475569)]"></span>
+            <span>公共入口 / 5 套单元测试</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs shrink-0" role="group" aria-label="按负责人筛选高亮">
+          <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-md border border-[var(--primary,#2563eb)] bg-[var(--primary,#2563eb)] text-[var(--primary-foreground,#ffffff)] font-medium cursor-pointer">
+            全部显示
+          </button>
+          <button data-filter="feng" class="filter-btn px-2.5 py-1 rounded-md border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-85 cursor-pointer">
+            只看冯凯多
+          </button>
+          <button data-filter="cheng" class="filter-btn px-2.5 py-1 rounded-md border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-85 cursor-pointer">
+            只看 Chengchao
+          </button>
+          <button data-filter="paul" class="filter-btn px-2.5 py-1 rounded-md border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-85 cursor-pointer">
+            只看 Paul
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Transformer-Style Architecture Diagram -->
+    <section class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3 sm:p-5">
+      <div class="w-full overflow-x-auto pb-2">
+        <svg
+          id="architecture-svg"
+          viewBox="0 0 1280 1550"
+          class="w-full min-w-[980px] h-auto block select-none"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="BiTo C304 Architecture Diagram (8f8f91a)"
+        >
+          <defs>
+            <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground,#475569)" />
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+            </marker>
+            <marker id="arrow-callback" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284c7" />
+            </marker>
+          </defs>
+
+          <!-- ==================== LAYER 0: STARTUP BOOTSTRAP ==================== -->
+          <g class="arch-node" data-owner="shared" data-id="index-html">
+            <rect class="node-box" x="250" y="20" width="260" height="64" rx="10" fill="var(--content,#f1f5f9)" stroke="var(--border,#cbd5e1)" stroke-width="1.5" />
+            <text x="380" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">public/index.html</text>
+            <text x="380" y="67" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">提供挂载节点 &lt;div id="root"&gt;</text>
+          </g>
+
+          <g class="arch-edge" data-owner="shared">
+            <line x1="510" y1="52" x2="582" y2="52" stroke="var(--muted-foreground,#475569)" stroke-width="1.8" marker-end="url(#arrow-neutral)" />
+            <text x="546" y="43" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">注入</text>
+          </g>
+
+          <g class="arch-node" data-owner="shared" data-id="index-js">
+            <rect class="node-box" x="586" y="20" width="360" height="64" rx="10" fill="var(--content,#f1f5f9)" stroke="var(--border,#cbd5e1)" stroke-width="1.5" />
+            <text x="766" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">src/index.js (+ index.css)</text>
+            <text x="766" y="67" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">createRoot(#root).render(&lt;App /&gt;)</text>
+          </g>
+
+          <g class="arch-edge" data-owner="feng">
+            <line x1="649" y1="84" x2="649" y2="114" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <text x="661" y="104" font-size="12" font-weight="600" fill="#2563eb">启动挂载</text>
+          </g>
+
+          <!-- ==================== LAYER 1: ROOT HUB (FENG KAIDUO - BLUE) ==================== -->
+          <g class="arch-node" data-owner="feng" data-id="app-js">
+            <rect class="node-box" x="101" y="118" width="1096" height="244" rx="14" fill="rgba(59, 130, 246, 0.08)" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 5" />
+            <rect x="120" y="106" width="386" height="24" rx="12" fill="#2563eb" />
+            <text x="313" y="122" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">src/App.js · App() 全局状态与快捷键枢纽 (冯凯多 · 蓝)</text>
+
+            <rect x="122" y="142" width="336" height="156" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="290" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)">1. 懒初始化 + 全局快捷键/定时器</text>
+            <text x="138" y="188" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">todayKey = getTodayKey()</text>
+            <text x="138" y="210" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">tasks = useState(() =&gt; createInitialTasks)</text>
+            <text x="138" y="232" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">notes = useState(() =&gt; createInitialNotes)</text>
+            <text x="138" y="254" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">useEffect: handleShortcut (Ctrl+K)</text>
+            <text x="138" y="276" font-size="12" fill="var(--muted-foreground,#475569)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">useEffect: 6s Undo 自动消失计时器</text>
+
+            <rect x="476" y="142" width="346" height="156" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="649" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)">2. 全局状态 &amp; 派生值</text>
+            <text x="492" y="188" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">state: tasks[], notes[]</text>
+            <text x="492" y="210" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">state: activeView ('tasks')</text>
+            <text x="492" y="232" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">state: searchOpen, lastDeleted</text>
+            <text x="492" y="254" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">derived: activeCount (未完成数)</text>
+            <text x="492" y="276" font-size="12" fill="var(--muted-foreground,#475569)">App() 持有唯一数据源 (SSOT)</text>
+
+            <rect x="840" y="142" width="336" height="156" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1008" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)">3. 不可变 CRUD 与恢复回调 (全 9 个)</text>
+            <text x="856" y="188" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">handleAddTask · handleUpdateTask</text>
+            <text x="856" y="210" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">handleDeleteTask · handleToggleTask</text>
+            <text x="856" y="232" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">handleAddNote · handleUpdateNote</text>
+            <text x="856" y="254" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">handleDeleteNote · handleUndoDelete</text>
+            <text x="856" y="276" font-size="12" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">handleSelectSearchResult</text>
+
+            <rect x="122" y="310" width="1054" height="38" rx="8" fill="rgba(59, 130, 246, 0.18)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="649" y="334" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground,#0f172a)">
+              条件渲染视图: activeView === 'tasks' | 'calendar' | 'notes' | 'dashboard' + 全局浮层 (GlobalSearchModal &amp; UndoToast)
+            </text>
+          </g>
+
+          <!-- ==================== LAYER 2: TOP NAVIGATION + SEARCH MODAL + UNDO TOAST (FENG KAIDUO - BLUE) ==================== -->
+          <g class="arch-edge" data-owner="feng">
+            <line x1="649" y1="362" x2="649" y2="384" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <line x1="210" y1="362" x2="210" y2="384" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+            <line x1="1088" y1="362" x2="1088" y2="384" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="global-search-modal">
+            <rect class="node-box" x="101" y="388" width="234" height="72" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.8" />
+            <text x="218" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">GlobalSearchModal()</text>
+            <text x="218" y="431" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">searchWorkspace() · handleKeyDown</text>
+            <text x="218" y="449" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">isOpen · onSelectResult · onClose</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="navigation-js">
+            <rect class="node-box" x="355" y="388" width="588" height="72" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="2" />
+            <text x="649" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+              src/components/Navigation.js · Navigation() (冯凯多 · 蓝)
+            </text>
+            <text x="649" y="432" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">
+              NAV_ITEMS · activeView, onSelectView, activeCount, onOpenSearch
+            </text>
+            <text x="649" y="450" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">
+              4 Tab 切换 + activeCount 徽章 + Search (Ctrl+K) 触发按钮
+            </text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="undo-toast">
+            <rect class="node-box" x="963" y="388" width="234" height="72" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.8" />
+            <text x="1080" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">UndoToast()</text>
+            <text x="1080" y="431" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">deletedItem · onUndo · onDismiss</text>
+            <text x="1080" y="449" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">删除任务/笔记后 6 秒内一键恢复</text>
+          </g>
+
+          <!-- ==================== PROPS DISTRIBUTION BUS ==================== -->
+          <g class="arch-edge" data-owner="feng">
+            <path d="M 345 362 L 345 480 L 953 480 L 953 362" fill="none" stroke="#2563eb" stroke-width="2" />
+            <path d="M 232 480 L 1066 480" fill="none" stroke="#2563eb" stroke-width="2" />
+            <line x1="232" y1="480" x2="232" y2="508" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <line x1="510" y1="480" x2="510" y2="508" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <line x1="788" y1="480" x2="788" y2="508" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <line x1="1066" y1="480" x2="1066" y2="508" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <rect x="492" y="468" width="314" height="22" rx="11" fill="var(--card,#ffffff)" stroke="#2563eb" stroke-width="1.2" />
+            <text x="649" y="483" text-anchor="middle" font-size="12" font-weight="600" fill="#2563eb">Props 单向下发数据与回调总线</text>
+          </g>
+
+          <!-- ==================== LAYER 3: FOUR PARALLEL WORKSPACE COLUMNS ==================== -->
+
+          <!-- COL 1: TASKS (ZHENG CHENGCHAO - RED, 6 COMPONENTS) -->
+          <g class="arch-node" data-owner="cheng" data-id="tasks-view">
+            <rect class="node-box" x="101" y="512" width="262" height="632" rx="12" fill="rgba(239, 68, 68, 0.06)" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" />
+            <rect x="114" y="500" width="236" height="22" rx="11" fill="#dc2626" />
+            <text x="232" y="515" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Tasks 视图 6组件 (Chengchao · 红)</text>
+
+            <rect x="111" y="530" width="242" height="114" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="550" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TasksView()</text>
+            <text x="232" y="569" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">DEFAULT_FILTERS · RAIL_VIEWS</text>
+            <text x="232" y="588" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleSaveTask · handleDelete</text>
+            <text x="232" y="607" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">openCreateForm · handleEditTask</text>
+            <text x="232" y="626" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleShowAllTasks · handleResetFilters</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="task-summary">
+            <rect class="node-box" x="111" y="654" width="242" height="58" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="676" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskSummary()</text>
+            <text x="232" y="697" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">总进度 overallPercent · todayPercent</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="task-filters">
+            <rect class="node-box" x="111" y="722" width="242" height="66" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="744" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskFilters()</text>
+            <text x="232" y="763" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">updateField(field, value)</text>
+            <text x="232" y="780" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">search · module · priority · status · sortBy</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="task-form">
+            <rect class="node-box" x="111" y="798" width="242" height="154" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="820" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskForm()</text>
+            <text x="232" y="841" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">clearError · handleSubmit</text>
+            <text x="232" y="861" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleTitleChange · handleTypeChange</text>
+            <text x="232" y="881" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleModuleChange · handleDateChange</text>
+            <text x="232" y="901" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleTimeChange · handlePriorityChange</text>
+            <text x="232" y="921" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleDescriptionChange</text>
+            <text x="232" y="941" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">校验调用 validateTask(draft)</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="task-list">
+            <rect class="node-box" x="111" y="962" width="242" height="72" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="984" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskList()</text>
+            <text x="232" y="1004" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">visibleTasks · tasks.length</text>
+            <text x="232" y="1023" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">onAddTask · onShowAll · 空状态</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="task-card">
+            <rect class="node-box" x="111" y="1044" width="242" height="86" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="232" y="1066" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskCard() (×N)</text>
+            <text x="232" y="1087" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleToggle · handleEdit · handleDelete</text>
+            <text x="232" y="1107" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">handleConfirmDelete · handleCancelDelete</text>
+          </g>
+
+          <!-- COL 2: CALENDAR (ZHENG CHENGCHAO - RED) -->
+          <g class="arch-node" data-owner="cheng" data-id="calendar-view">
+            <rect class="node-box" x="379" y="512" width="262" height="632" rx="12" fill="rgba(239, 68, 68, 0.06)" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" />
+            <rect x="392" y="500" width="236" height="22" rx="11" fill="#dc2626" />
+            <text x="510" y="515" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Calendar 视图 (Chengchao · 红)</text>
+
+            <rect x="389" y="530" width="242" height="136" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="510" y="553" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">CalendarView()</text>
+            <text x="510" y="576" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleSelectDate · handleJumpToday</text>
+            <text x="510" y="597" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleChangeMonth · handleSaveTask</text>
+            <text x="510" y="618" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleDeleteTask · currentTime</text>
+            <text x="510" y="640" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">调 moveMonth · sortTasksByDeadline</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="month-grid">
+            <rect class="node-box" x="389" y="682" width="242" height="132" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="510" y="707" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">MonthGrid()</text>
+            <text x="510" y="732" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">WEEKDAYS · getMonthGrid(monthKey)</text>
+            <text x="510" y="754" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">formatDisplayDate · getTaskDeadlineStatus</text>
+            <text x="510" y="776" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">onSelectDate · onChangeMonth</text>
+            <text x="510" y="796" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">onJumpToday · 逾期/今日/完成标记</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="daily-tasks">
+            <rect class="node-box" x="389" y="830" width="242" height="136" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="510" y="855" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">DailyTasks()</text>
+            <text x="510" y="879" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">内部函数 getStatusLabel(status)</text>
+            <text x="510" y="901" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">formatDisplayDate · getTaskDeadlineStatus</text>
+            <text x="510" y="923" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">onToggle · onEdit · onDelete</text>
+            <text x="510" y="945" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">onAddStudySession · confirmingId</text>
+          </g>
+
+          <g class="arch-node" data-owner="cheng" data-id="calendar-task-form">
+            <rect class="node-box" x="389" y="982" width="242" height="148" rx="8" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="510" y="1008" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">TaskForm() (复用)</text>
+            <text x="510" y="1034" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">复用 TaskForm 全部 9 个受控处理器</text>
+            <text x="510" y="1057" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">新建 Study Session (type='study')</text>
+            <text x="510" y="1080" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">或直接编辑/重排选中日任务</text>
+            <text x="510" y="1104" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">保存后自动同步 Tasks 与 Dashboard</text>
+          </g>
+
+          <!-- COL 3: NOTES (PAUL CHIN - GREEN) -->
+          <g class="arch-node" data-owner="paul" data-id="notes-view">
+            <rect class="node-box" x="657" y="512" width="262" height="632" rx="12" fill="rgba(22, 163, 74, 0.06)" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4" />
+            <rect x="670" y="500" width="236" height="22" rx="11" fill="#16a34a" />
+            <text x="788" y="515" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Notes 视图 (Paul Chin · 绿)</text>
+
+            <rect x="667" y="530" width="242" height="176" rx="8" fill="rgba(22, 163, 74, 0.14)" stroke="#16a34a" stroke-width="1.5" />
+            <text x="788" y="556" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">NotesView()</text>
+            <text x="788" y="582" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">handleSaveNote · handleDeleteNote</text>
+            <text x="788" y="606" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">state: search, moduleFilter</text>
+            <text x="788" y="630" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">state: editingNote, showCreateForm</text>
+            <text x="788" y="654" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">visibleNotes 过滤 · MODULES 芯片</text>
+            <text x="788" y="678" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">删除笔记亦支持 App UndoToast 恢复</text>
+          </g>
+
+          <g class="arch-node" data-owner="paul" data-id="note-form">
+            <rect class="node-box" x="667" y="724" width="242" height="192" rx="8" fill="rgba(22, 163, 74, 0.14)" stroke="#16a34a" stroke-width="1.5" />
+            <text x="788" y="754" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">NoteForm()</text>
+            <text x="788" y="782" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">clearError · handleSubmit</text>
+            <text x="788" y="808" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">state: title, module, content, errors</text>
+            <text x="788" y="834" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">校验调用 noteUtils.validateNote()</text>
+            <text x="788" y="860" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">保存写入 updatedAt = todayKey</text>
+            <text x="788" y="886" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">消费 MODULES 课程列表</text>
+          </g>
+
+          <g class="arch-node" data-owner="paul" data-id="note-card">
+            <rect class="node-box" x="667" y="934" width="242" height="196" rx="8" fill="rgba(22, 163, 74, 0.14)" stroke="#16a34a" stroke-width="1.5" />
+            <text x="788" y="964" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">NoteCard() (×N)</text>
+            <text x="788" y="992" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">formatDisplayDate(note.updatedAt)</text>
+            <text x="788" y="1018" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">onEdit(note) · onDelete(note.id)</text>
+            <text x="788" y="1044" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">state: confirmDelete (防误删二次确认)</text>
+            <text x="788" y="1070" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">展示模块徽章 + 标题 + 纯文本正文</text>
+          </g>
+
+          <!-- COL 4: DASHBOARD (FENG KAIDUO - BLUE, 6 MODULAR BLOCKS) -->
+          <g class="arch-node" data-owner="feng" data-id="dashboard-view">
+            <rect class="node-box" x="935" y="512" width="262" height="632" rx="12" fill="rgba(59, 130, 246, 0.08)" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4" />
+            <rect x="944" y="500" width="244" height="22" rx="11" fill="#2563eb" />
+            <text x="1066" y="515" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Dashboard 6组件 (冯凯多 · 蓝)</text>
+
+            <rect x="945" y="530" width="242" height="108" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="550" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">DashboardView()</text>
+            <text x="1066" y="570" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">state: selectedModule ('all' | MODULES)</text>
+            <text x="1066" y="590" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">computeDashboardStats(moduleFilter)</text>
+            <text x="1066" y="610" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">课程筛选芯片 + Reset scope</text>
+            <text x="1066" y="629" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">onNavigate · onToggleTask</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="stat-card">
+            <rect class="node-box" x="945" y="648" width="242" height="70" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="670" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">StatCard() (×4)</text>
+            <text x="1066" y="690" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">Total · Completed · Active · Overdue</text>
+            <text x="1066" y="708" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">随 selectedModule 实时联动</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="module-progress">
+            <rect class="node-box" x="945" y="728" width="242" height="86" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="750" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">ModuleProgress() [新增]</text>
+            <text x="1066" y="770" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">总完成条 + 可点击模块进度条</text>
+            <text x="1066" y="789" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">stats.byModule · onSelectModule</text>
+            <text x="1066" y="806" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">点击模块即切换 Dashboard 范围</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="workload-breakdown">
+            <rect class="node-box" x="945" y="824" width="242" height="92" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="846" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">WorkloadBreakdown() [新增]</text>
+            <text x="1066" y="866" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">PRIORITY_ORDER · byType · byPriority</text>
+            <text x="1066" y="886" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">Assignment vs Study 比例条</text>
+            <text x="1066" y="905" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">High / Med / Low 优先级负荷分布</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="upcoming-deadlines">
+            <rect class="node-box" x="945" y="926" width="242" height="102" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="948" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">UpcomingDeadlines() [新增]</text>
+            <text x="1066" y="968" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">stats.upcoming (Top 5) + 优先级徽章</text>
+            <text x="1066" y="988" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">内联复选框直调 onToggleTask(id)</text>
+            <text x="1066" y="1008" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">getTaskDeadlineStatus · Open calendar</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="recent-notes-card">
+            <rect class="node-box" x="945" y="1038" width="242" height="94" rx="8" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1066" y="1060" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">RecentNotesCard() [新增]</text>
+            <text x="1066" y="1081" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">stats.recentNotes (最新 3 条)</text>
+            <text x="1066" y="1101" text-anchor="middle" font-size="12" fill="var(--foreground,#0f172a)">formatDisplayDate(updatedAt)</text>
+            <text x="1066" y="1120" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">摘要预览 + Open notes 跳转</text>
+          </g>
+
+          <!-- ==================== TRANSFORMER RESIDUAL-STYLE CALLBACK RETURN LOOP ==================== -->
+          <g class="arch-edge" data-owner="feng">
+            <path d="M 190 1144 L 190 1164 L 1066 1164 L 1066 1144" fill="none" stroke="#0284c7" stroke-width="1.8" />
+            <line x1="510" y1="1144" x2="510" y2="1164" stroke="#0284c7" stroke-width="1.8" />
+            <line x1="788" y1="1144" x2="788" y2="1164" stroke="#0284c7" stroke-width="1.8" />
+            <path d="M 190 1164 L 46 1164 L 46 232 L 97 232" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-callback)" />
+            <rect x="16" y="590" width="60" height="176" rx="8" fill="var(--card,#ffffff)" stroke="#0284c7" stroke-width="1.2" />
+            <text x="46" y="622" text-anchor="middle" font-size="12" font-weight="700" fill="#0284c7">回调</text>
+            <text x="46" y="642" text-anchor="middle" font-size="12" font-weight="700" fill="#0284c7">回流</text>
+            <text x="46" y="666" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">增删改</text>
+            <text x="46" y="686" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">与勾选</text>
+            <text x="46" y="706" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">tasks</text>
+            <text x="46" y="726" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">notes</text>
+            <text x="46" y="746" text-anchor="middle" font-size="12" fill="var(--muted-foreground,#475569)">重渲染</text>
+          </g>
+
+          <!-- ==================== LAYER 4: DATA & SPLIT UTILS FOUNDATION (BY ACTUAL OWNER) ==================== -->
+          <g class="arch-edge" data-owner="shared">
+            <line x1="290" y1="1194" x2="290" y2="1148" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-blue)" />
+            <line x1="560" y1="1194" x2="560" y2="1148" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-blue)" />
+            <line x1="830" y1="1194" x2="830" y2="1148" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-blue)" />
+            <line x1="1066" y1="1194" x2="1066" y2="1148" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-blue)" />
+          </g>
+
+          <g class="arch-node" data-owner="shared" data-id="foundation-group">
+            <rect class="node-box" x="101" y="1198" width="1096" height="264" rx="14" fill="var(--content,#f1f5f9)" stroke="var(--border,#cbd5e1)" stroke-width="2" stroke-dasharray="7 5" />
+            <rect x="120" y="1186" width="540" height="24" rx="12" fill="var(--foreground,#0f172a)" />
+            <text x="390" y="1202" text-anchor="middle" font-size="12" font-weight="700" fill="var(--background,#f8fafc)">Data &amp; Domain Utils Layer · 共享数据层与 5 个领域纯函数模块</text>
+          </g>
+
+          <!-- Row 4A: Feng Kaiduo Core Data + dateUtils (Blue) -->
+          <g class="arch-node" data-owner="feng" data-id="mock-data">
+            <rect class="node-box" x="120" y="1224" width="490" height="98" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="365" y="1247" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">src/data/mockData.js (冯凯多 · 蓝)</text>
+            <text x="136" y="1270" font-size="12" fill="var(--foreground,#0f172a)">常量: MODULES · PRIORITIES · TASK_TYPES</text>
+            <text x="136" y="1290" font-size="12" fill="var(--foreground,#0f172a)">工厂: createInitialTasks(todayKey) · createInitialNotes(todayKey)</text>
+            <text x="136" y="1310" font-size="12" fill="var(--muted-foreground,#475569)">内部调用 dateUtils.addDays()</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="date-utils">
+            <rect class="node-box" x="626" y="1224" width="552" height="98" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="902" y="1247" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">src/utils/dateUtils.js · 全部 11 个纯日期时间函数 (冯凯多 · 蓝)</text>
+            <text x="642" y="1270" font-size="12" fill="var(--foreground,#0f172a)">getTodayKey · parseDateKey · isValidDateKey · isValidTime · getCurrentTimeKey</text>
+            <text x="642" y="1290" font-size="12" fill="var(--foreground,#0f172a)">addDays · formatDisplayDate · moveMonth · getMonthGrid</text>
+            <text x="642" y="1310" font-size="12" fill="var(--foreground,#0f172a)">getTaskDeadlineStatus (核心状态机) · isOverdue</text>
+          </g>
+
+          <!-- Row 4B: Domain Utils (taskUtils RED, noteUtils GREEN, dashboardUtils BLUE, searchUtils BLUE) -->
+          <g class="arch-node" data-owner="cheng" data-id="task-utils">
+            <rect class="node-box" x="120" y="1336" width="388" height="112" rx="10" fill="rgba(239, 68, 68, 0.13)" stroke="#dc2626" stroke-width="1.5" />
+            <text x="314" y="1359" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">src/utils/taskUtils.js (Chengchao · 红)</text>
+            <text x="134" y="1382" font-size="12" fill="var(--foreground,#0f172a)">TASK_TITLE_MAX_LENGTH · TASK_DESCRIPTION_MAX_LENGTH</text>
+            <text x="134" y="1402" font-size="12" fill="var(--foreground,#0f172a)">PRIORITY_RANK · sortTasksByDeadline · sortTasks</text>
+            <text x="134" y="1422" font-size="12" fill="var(--foreground,#0f172a)">filterTasks · getTaskStatusCounts · validateTask</text>
+          </g>
+
+          <g class="arch-node" data-owner="paul" data-id="note-utils">
+            <rect class="node-box" x="520" y="1336" width="178" height="112" rx="10" fill="rgba(22, 163, 74, 0.14)" stroke="#16a34a" stroke-width="1.5" />
+            <text x="609" y="1359" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">noteUtils.js (Paul)</text>
+            <text x="534" y="1386" font-size="12" fill="var(--foreground,#0f172a)">validateNote(draft)</text>
+            <text x="534" y="1408" font-size="12" fill="var(--muted-foreground,#475569)">标题与正文非空校验</text>
+            <text x="534" y="1428" font-size="12" fill="var(--muted-foreground,#475569)">供 NoteForm 调用</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="dashboard-utils">
+            <rect class="node-box" x="710" y="1336" width="268" height="112" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="844" y="1359" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">dashboardUtils.js (冯凯多)</text>
+            <text x="724" y="1384" font-size="12" fill="var(--foreground,#0f172a)">computeDashboardStats()</text>
+            <text x="724" y="1405" font-size="12" fill="var(--foreground,#0f172a)">getModuleTaskCounts(tasks)</text>
+            <text x="724" y="1426" font-size="12" fill="var(--foreground,#0f172a)">getRecentNotes(notes, limit)</text>
+          </g>
+
+          <g class="arch-node" data-owner="feng" data-id="search-utils">
+            <rect class="node-box" x="990" y="1336" width="188" height="112" rx="10" fill="rgba(59, 130, 246, 0.14)" stroke="#2563eb" stroke-width="1.5" />
+            <text x="1084" y="1359" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">searchUtils.js [新增]</text>
+            <text x="1004" y="1386" font-size="12" fill="var(--foreground,#0f172a)">searchWorkspace()</text>
+            <text x="1004" y="1408" font-size="12" fill="var(--muted-foreground,#475569)">跨任务与笔记联合搜索</text>
+            <text x="1004" y="1428" font-size="12" fill="var(--muted-foreground,#475569)">供 GlobalSearchModal</text>
+          </g>
+
+          <!-- ==================== LAYER 5: UNIT TESTS (5 SUITES) ==================== -->
+          <g class="arch-edge" data-owner="shared">
+            <line x1="314" y1="1478" x2="314" y2="1452" stroke="var(--muted-foreground,#475569)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-neutral)" />
+            <line x1="609" y1="1478" x2="609" y2="1452" stroke="var(--muted-foreground,#475569)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-neutral)" />
+            <line x1="844" y1="1478" x2="844" y2="1452" stroke="var(--muted-foreground,#475569)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-neutral)" />
+            <line x1="1084" y1="1478" x2="1084" y2="1452" stroke="var(--muted-foreground,#475569)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-neutral)" />
+          </g>
+
+          <g class="arch-node" data-owner="shared" data-id="unit-tests">
+            <rect class="node-box" x="101" y="1480" width="1096" height="52" rx="10" fill="var(--content,#f1f5f9)" stroke="var(--border,#cbd5e1)" stroke-width="1.5" />
+            <text x="649" y="1503" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground,#0f172a)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+              单元测试 (npm test / node --test · 30/30 通过): mockData.test.mjs · dateUtils.test.mjs · taskUtils.test.mjs
+            </text>
+            <text x="649" y="1522" text-anchor="middle" font-size="12" font-weight="600" fill="#2563eb" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+              + 新增独立套件 (冯凯多): tests/dashboardUtils.test.mjs · tests/searchUtils.test.mjs
+            </text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Interactive Node Detail Inspector -->
+    <section id="detail-panel" class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="detail-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold" style="background:rgba(59,130,246,0.14); color:#2563eb;">
+            冯凯多 · 蓝
+          </span>
+          <h2 id="detail-title" class="text-base font-semibold text-[var(--foreground,#0f172a)] font-mono">
+            src/App.js
+          </h2>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground,#475569)]">点击上方架构图任意模块查看详细职责</span>
+      </div>
+
+      <p id="detail-desc" class="text-sm text-[var(--foreground,#0f172a)] leading-relaxed"></p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-lg bg-[var(--content,#f1f5f9)] border border-[var(--card-border,#e2e8f0)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground,#475569)]">管理的状态 / 内部函数</div>
+          <div id="detail-state" class="font-mono text-[var(--foreground,#0f172a)] leading-relaxed"></div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--content,#f1f5f9)] border border-[var(--card-border,#e2e8f0)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground,#475569)]">对外 Props / 导出函数</div>
+          <div id="detail-props" class="font-mono text-[var(--foreground,#0f172a)] leading-relaxed"></div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--content,#f1f5f9)] border border-[var(--card-border,#e2e8f0)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground,#475569)]">依赖与调用关系</div>
+          <div id="detail-deps" class="font-mono text-[var(--foreground,#0f172a)] leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complete Unabridged Function Inventory Table (All 29 files) -->
+    <section class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-[var(--foreground,#0f172a)]">
+          全库 29 个源码文件完整函数总清单（随上方成员筛选同步高亮）
+        </h2>
+        <span class="text-xs text-[var(--muted-foreground,#475569)]">已逐行核对 frankrainrp/C304 main @ 8f8f91a (PR #4)</span>
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border,#cbd5e1)] text-[var(--muted-foreground,#475569)]">
+              <th class="py-2 pr-3 font-semibold whitespace-nowrap">负责人</th>
+              <th class="py-2 pr-3 font-semibold whitespace-nowrap">文件路径</th>
+              <th class="py-2 pr-3 font-semibold">导出组件 / 导出函数 / 常量</th>
+              <th class="py-2 pr-3 font-semibold">内部函数与状态</th>
+              <th class="py-2 font-semibold">调用的工具 / 组件</th>
+            </tr>
+          </thead>
+          <tbody id="function-table-body" class="divide-y divide-[var(--card-border,#e2e8f0)] font-mono"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const NODE_DETAILS = {
+      'index-html': {
+        ownerLabel: '公共入口 · 灰',
+        color: '#64748b',
+        bg: 'rgba(100,116,139,0.14)',
+        title: 'public/index.html',
+        desc: 'Create React App 的 HTML 宿主页面，提供 <div id="root"></div> 容器与页面标题、图标配置。',
+        state: '无 React 状态（纯静态 HTML 模板）',
+        props: '暴露 DOM 挂载点 #root',
+        deps: '被 src/index.js 读取并挂载整个 React 应用'
+      },
+      'index-js': {
+        ownerLabel: '公共入口 · 灰',
+        color: '#64748b',
+        bg: 'rgba(100,116,139,0.14)',
+        title: 'src/index.js (+ src/index.css)',
+        desc: '应用 JS 入口文件：导入全局响应式样式 index.css，通过 React 19 createRoot API 把 <App /> 渲染进 #root。',
+        state: '无内部状态，调用 createRoot(document.getElementById("root")).render(<App />)',
+        props: '应用根启动入口',
+        deps: '依赖 react-dom/client (createRoot)、./App.js、./index.css'
+      },
+      'app-js': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/App.js',
+        desc: '全应用唯一根状态枢纽（Single Source of Truth）。除持有 tasks/notes/activeView 与 7 个基础 CRUD 回调外，新增 Ctrl+K/Cmd+K 全局搜索快捷键、6 秒自动关闭的删除撤销状态 lastDeleted 与 handleUndoDelete/handleSelectSearchResult。',
+        state: 'todayKey, activeView ("tasks"), searchOpen, lastDeleted, tasks[] (8条), notes[] (4条), 派生 activeCount',
+        props: 'export default function App()；内部定义 handleShortcut, handleAddTask, handleUpdateTask, handleDeleteTask, handleToggleTask, handleAddNote, handleUpdateNote, handleDeleteNote, handleUndoDelete, handleSelectSearchResult',
+        deps: '调用 getTodayKey, createInitialTasks, createInitialNotes → 驱动 Navigation, GlobalSearchModal, UndoToast 与 4 个核心视图'
+      },
+      'global-search-modal': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/GlobalSearchModal.js [新增]',
+        desc: '全站跨视图搜索弹窗：可通过导航栏 Search (Ctrl+K) 按钮或键盘快捷键打开，实时联合检索全部任务与复习笔记，点击结果直接跳转对应页面。',
+        state: 'query；useEffect 监听 Esc 键 handleKeyDown 退出并清空检索词',
+        props: 'export function GlobalSearchModal({ isOpen, tasks, notes, onSelectResult, onClose })',
+        deps: '调用 searchUtils.searchWorkspace 与 dateUtils.formatDisplayDate'
+      },
+      'navigation-js': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/Navigation.js',
+        desc: '顶部导航栏：渲染 BiTo Logo 与 Tasks / Calendar / Notes / Dashboard 四个切换标签，显示实时 activeCount 徽章与 Search (Ctrl+K) 全局搜索按钮。',
+        state: '常量 NAV_ITEMS（无本地 state）',
+        props: 'export function Navigation({ activeView, onSelectView, activeCount, onOpenSearch })',
+        deps: '触发 onSelectView(id) 与 onOpenSearch()'
+      },
+      'undo-toast': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/UndoToast.js [新增]',
+        desc: '无障碍删除撤销提示条（role="status"）：无论是 Tasks、Calendar 还是 Notes 触发的删除，均会在右下角弹出 6 秒恢复窗口防止误删。',
+        state: '无本地 state（由 App.js lastDeleted 驱动）',
+        props: 'export function UndoToast({ deletedItem, onUndo, onDismiss })',
+        deps: '点击 Undo 调用 App.js handleUndoDelete() 不可变恢复原记录'
+      },
+      'tasks-view': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TasksView.js',
+        desc: 'Tasks 主页面：协调左侧视图计数与 TaskSummary、右侧 TaskFilters、TaskForm 与 TaskList。',
+        state: 'DEFAULT_FILTERS, RAIL_VIEWS；state: filters, editingTask, showCreateForm, feedback；内部函数 handleSaveTask, handleDelete, openCreateForm, handleEditTask, handleShowAllTasks, handleResetFilters',
+        props: 'export function TasksView({ tasks, todayKey, onAddTask, onUpdateTask, onDeleteTask, onToggleTask })',
+        deps: '调用 MODULES, formatDisplayDate, getCurrentTimeKey, filterTasks, getTaskStatusCounts, sortTasks'
+      },
+      'task-summary': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TaskSummary.js',
+        desc: 'Tasks 左侧栏进度组件：计算并展示总体完成率 overallPercent 与今日任务完成率 todayPercent。',
+        state: '无本地 state',
+        props: 'export function TaskSummary({ tasks, todayKey })',
+        deps: '被 TasksView 渲染'
+      },
+      'task-filters': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TaskFilters.js',
+        desc: '受控筛选与排序栏：搜索、模块、优先级、状态与 sortBy 排序切换。',
+        state: '内部函数 updateField(field, value)',
+        props: 'export function TaskFilters({ filters, onChange, onReset, hasActiveFilters })',
+        deps: '消费 MODULES, PRIORITIES'
+      },
+      'task-form': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TaskForm.js',
+        desc: '可复用的任务与学习时段表单：带字数统计与无障碍错误摘要，服务于 TasksView 与 CalendarView。',
+        state: 'title, module, type, dueDate, time, priority, description, errors；内部函数 clearError, handleTitleChange, handleModuleChange, handleTypeChange, handleDateChange, handleTimeChange, handlePriorityChange, handleDescriptionChange, handleSubmit',
+        props: 'export function TaskForm({ initialTask, onSave, onCancel })',
+        deps: '消费 MODULES, PRIORITIES, TASK_TYPES, TASK_TITLE_MAX_LENGTH, TASK_DESCRIPTION_MAX_LENGTH, validateTask'
+      },
+      'task-list': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TaskList.js',
+        desc: '任务列表容器：展示计数条、双空状态切换及映射渲染 TaskCard。',
+        state: '无本地 state',
+        props: 'export function TaskList({ tasks, visibleTasks, todayKey, currentTime, onToggle, onEdit, onDelete, onAddTask, onShowAll })',
+        deps: '渲染 TaskCard[]'
+      },
+      'task-card': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/tasks/TaskCard.js',
+        desc: '单条任务卡片：展示优先级/模块/截止状态徽章、勾选完成、编辑与二次确认删除。',
+        state: 'confirmDelete；内部函数 handleToggle, handleEdit, handleDelete, handleConfirmDelete, handleCancelDelete',
+        props: 'export function TaskCard({ task, todayKey, currentTime, onToggle, onEdit, onDelete })',
+        deps: '消费 PRIORITIES, TASK_TYPES，调用 formatDisplayDate, getTaskDeadlineStatus'
+      },
+      'calendar-view': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/calendar/CalendarView.js',
+        desc: 'Calendar 协调器：过滤排序 selectedDayTasks，向 MonthGrid 传 tasks 与 currentTime，联动 DailyTasks 与 TaskForm。',
+        state: 'selectedDate, monthKey, formTask, feedback；内部函数 handleSelectDate, handleJumpToday, handleChangeMonth, handleSaveTask, handleDeleteTask',
+        props: 'export function CalendarView({ tasks, todayKey, onAddTask, onUpdateTask, onDeleteTask, onToggleTask })',
+        deps: '调用 getCurrentTimeKey, moveMonth, sortTasksByDeadline，渲染 MonthGrid, DailyTasks, TaskForm'
+      },
+      'month-grid': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/calendar/MonthGrid.js',
+        desc: '周一开头的交互式月历网格：上下翻月、回到今天、高亮选中日与今日，并依据 getTaskDeadlineStatus 统一展示指示点。',
+        state: '常量 WEEKDAYS',
+        props: 'export function MonthGrid({ monthKey, selectedDate, todayKey, currentTime, tasks, onSelectDate, onChangeMonth, onJumpToday })',
+        deps: '调用 getMonthGrid, formatDisplayDate, getTaskDeadlineStatus'
+      },
+      'daily-tasks': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/components/calendar/DailyTasks.js',
+        desc: '选中日期日程面板：展示当日 Assignment 与 Study Session，支持勾选、编辑与二次确认删除。',
+        state: 'confirmingId；辅助函数 getStatusLabel(status)',
+        props: 'export function DailyTasks({ selectedDate, todayKey, currentTime, tasks, onToggle, onEdit, onDelete, onAddStudySession })',
+        deps: '消费 PRIORITIES, TASK_TYPES，调用 formatDisplayDate, getTaskDeadlineStatus'
+      },
+      'calendar-task-form': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'TaskForm.js (在 CalendarView 中复用)',
+        desc: '组件复用：直接复用 TaskForm 创建学习时段或编辑当日任务。',
+        state: '同 TaskForm.js',
+        props: 'initialTask, onSave, onCancel',
+        deps: '保存后调用 CalendarView.handleSaveTask → App.js 根状态'
+      },
+      'notes-view': {
+        ownerLabel: 'Paul Chin · 绿',
+        color: '#16a34a',
+        bg: 'rgba(22,163,74,0.14)',
+        title: 'src/components/notes/NotesView.js',
+        desc: 'Notes 主页面：模块芯片筛选 + 关键词搜索框 + 笔记网格，删除笔记时也会触发 App.js 的 UndoToast 恢复提示。',
+        state: 'search, moduleFilter, editingNote, showCreateForm, feedback；内部函数 handleSaveNote, handleDeleteNote',
+        props: 'export function NotesView({ notes, todayKey, onAddNote, onUpdateNote, onDeleteNote })',
+        deps: '消费 MODULES，渲染 NoteForm 与 NoteCard'
+      },
+      'note-form': {
+        ownerLabel: 'Paul Chin · 绿',
+        color: '#16a34a',
+        bg: 'rgba(22,163,74,0.14)',
+        title: 'src/components/notes/NoteForm.js',
+        desc: '纯文本复习笔记表单：自动写入 todayKey 作为 updatedAt，提交前调用 noteUtils.validateNote。',
+        state: 'title, module, content, errors；内部函数 clearError, handleSubmit',
+        props: 'export function NoteForm({ initialNote, todayKey, onSave, onCancel })',
+        deps: '消费 MODULES，调用 noteUtils.validateNote'
+      },
+      'note-card': {
+        ownerLabel: 'Paul Chin · 绿',
+        color: '#16a34a',
+        bg: 'rgba(22,163,74,0.14)',
+        title: 'src/components/notes/NoteCard.js',
+        desc: '单条笔记卡片：展示模块徽章、更新日期、正文及编辑/防误删按钮。',
+        state: 'confirmDelete',
+        props: 'export function NoteCard({ note, onEdit, onDelete })',
+        deps: '调用 formatDisplayDate'
+      },
+      'dashboard-view': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/DashboardView.js [方案 A 扩展]',
+        desc: '模块化 Dashboard 主协调器：新增 selectedModule 课程筛选芯片与 Reset scope 按钮，将全部任务/笔记指标拆分为 4 张 StatCard 与 4 个专注型面板组件。',
+        state: 'selectedModule ("all" | module)；实时调用 computeDashboardStats(tasks, notes, todayKey, currentTime, selectedModule)',
+        props: 'export function DashboardView({ tasks, notes, todayKey, onNavigate, onToggleTask })',
+        deps: '协调 StatCard, ModuleProgress, WorkloadBreakdown, UpcomingDeadlines, RecentNotesCard'
+      },
+      'stat-card': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/StatCard.js',
+        desc: '可复用仪表盘指标卡片：展示 Total tasks、Completed、Active、Overdue，随 selectedModule 过滤范围实时更新。',
+        state: '无状态展示组件',
+        props: 'export function StatCard({ label, value, detail, tone = "default" })',
+        deps: '由 DashboardView 渲染 4 次'
+      },
+      'module-progress': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/ModuleProgress.js [新增]',
+        desc: '完成进度卡片：展示当前范围总进度条，并将每门课程的进度条升级为可点击筛选按钮，再次点击即可恢复全范围。',
+        state: '无本地 state',
+        props: 'export function ModuleProgress({ stats, selectedModule, onSelectModule })',
+        deps: '由 DashboardView 驱动并回调 setSelectedModule'
+      },
+      'workload-breakdown': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/WorkloadBreakdown.js [新增]',
+        desc: '学习负荷分析卡片：纯 CSS 可视化呈现 Assignment 与 Study Session 占比条，以及 High / Medium / Low 三档优先级任务分布。',
+        state: '常量 PRIORITY_ORDER',
+        props: 'export function WorkloadBreakdown({ total, byType, byPriority })',
+        deps: '消费 PRIORITIES, TASK_TYPES 与 dashboardUtils 统计结果'
+      },
+      'upcoming-deadlines': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/UpcomingDeadlines.js [新增]',
+        desc: '即将到期面板：展示前 5 条未完成任务及优先级/状态徽章，新增内联复选框让用户直接在 Dashboard 勾选完成并实时更新全部指标。',
+        state: '无本地 state',
+        props: 'export function UpcomingDeadlines({ upcoming, todayKey, currentTime, onToggleTask, onNavigate })',
+        deps: '调用 formatDisplayDate, getTaskDeadlineStatus, onToggleTask, onNavigate("calendar")'
+      },
+      'recent-notes-card': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/components/dashboard/RecentNotesCard.js [新增]',
+        desc: '最近复习笔记联动卡片：按更新时间倒序展示当前模块范围内最新 3 条笔记标题、日期与摘要，并提供一键跳转 Notes 视图按钮。',
+        state: '无本地 state',
+        props: 'export function RecentNotesCard({ notes, totalNotes, selectedModule, onNavigate })',
+        deps: '调用 formatDisplayDate(note.updatedAt) 与 onNavigate("notes")'
+      },
+      'foundation-group': {
+        ownerLabel: '公共基座层',
+        color: '#475569',
+        bg: 'rgba(100,116,139,0.14)',
+        title: 'Data & Domain Utils Layer（共享数据与 5 个纯函数工具模块）',
+        desc: '由 mockData.js、dateUtils.js、taskUtils.js、noteUtils.js、dashboardUtils.js 与新增 searchUtils.js 组成全队零副作用纯函数层。',
+        state: '纯函数与常量定义',
+        props: '覆盖初始数据、日期状态机、任务筛选校验、笔记校验、仪表盘聚合与跨视图搜索',
+        deps: '被全部 5 套单元测试直接断言验证'
+      },
+      'mock-data': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/data/mockData.js',
+        desc: '全项目统一数据契约与常量，按 todayKey 动态偏移生成 8 条演示任务与 4 条笔记。',
+        state: '无状态数据工厂',
+        props: 'export MODULES, PRIORITIES, TASK_TYPES, createInitialTasks(todayKey), createInitialNotes(todayKey)',
+        deps: '依赖 dateUtils.addDays'
+      },
+      'date-utils': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/utils/dateUtils.js (全部 11 个导出函数)',
+        desc: '本地安全日期与分钟级截止状态机，为 Tasks、Calendar、Notes、Dashboard 提供统一日期计算与逾期判断。',
+        state: '纯函数模块',
+        props: 'export getTodayKey, parseDateKey, isValidDateKey, isValidTime, getCurrentTimeKey, addDays, formatDisplayDate, moveMonth, getMonthGrid, getTaskDeadlineStatus, isOverdue',
+        deps: '被全队几乎所有组件与工具依赖'
+      },
+      'task-utils': {
+        ownerLabel: 'Zheng Chengchao · 红',
+        color: '#dc2626',
+        bg: 'rgba(239,68,68,0.13)',
+        title: 'src/utils/taskUtils.js',
+        desc: '任务排序、多条件过滤、6 项状态计数与表单字段校验。',
+        state: '内部常量 PRIORITY_RANK',
+        props: 'export TASK_TITLE_MAX_LENGTH, TASK_DESCRIPTION_MAX_LENGTH, sortTasksByDeadline, sortTasks, filterTasks, getTaskStatusCounts, validateTask',
+        deps: '依赖 mockData 与 dateUtils'
+      },
+      'note-utils': {
+        ownerLabel: 'Paul Chin · 绿',
+        color: '#16a34a',
+        bg: 'rgba(22,163,74,0.14)',
+        title: 'src/utils/noteUtils.js',
+        desc: 'Notes 专属校验模块。',
+        state: '纯函数模块',
+        props: 'export validateNote(draft)',
+        deps: '被 NoteForm 与单测导入'
+      },
+      'dashboard-utils': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/utils/dashboardUtils.js [方案 A 扩展]',
+        desc: 'Dashboard 专属聚合引擎：新增 getModuleTaskCounts、getRecentNotes，并在 computeDashboardStats 中支持 moduleFilter、byType（作业/学习比例）与 byPriority（优先级分布）。',
+        state: '纯函数模块',
+        props: 'export getModuleTaskCounts, getRecentNotes, computeDashboardStats',
+        deps: '依赖 dateUtils.getTaskDeadlineStatus 与 taskUtils.sortTasksByDeadline'
+      },
+      'search-utils': {
+        ownerLabel: '冯凯多 · 蓝',
+        color: '#2563eb',
+        bg: 'rgba(59,130,246,0.14)',
+        title: 'src/utils/searchUtils.js [新增]',
+        desc: '全站联合检索纯函数：大小写不敏感匹配任务（标题/模块/描述）与笔记（标题/模块/正文），空白输入直接返回空集合。',
+        state: '纯函数模块',
+        props: 'export searchWorkspace(tasks, notes, rawQuery)',
+        deps: '被 GlobalSearchModal 与 tests/searchUtils.test.mjs 导入'
+      },
+      'unit-tests': {
+        ownerLabel: '单元测试 · 灰',
+        color: '#64748b',
+        bg: 'rgba(100,116,139,0.14)',
+        title: 'tests/*.test.mjs (node --test · 30/30 通过)',
+        desc: '包含原有的 mockData.test.mjs、dateUtils.test.mjs、taskUtils.test.mjs，以及新增的冯凯多专属测试套件 dashboardUtils.test.mjs 与 searchUtils.test.mjs，共 30 条测试全部通过。',
+        state: '离线单测套件',
+        props: '执行 npm test 运行全套断言',
+        deps: '直接导入全部分层数据与纯函数模块'
+      }
+    };
+
+    const FILE_INVENTORY = [
+      { owner: 'shared', badge: '公共', color: '#64748b', bg: 'rgba(100,116,139,0.14)', file: 'public/index.html', exports: '#root 挂载容器', internals: '静态 HTML 模板', imports: 'CRA 脚本注入' },
+      { owner: 'shared', badge: '公共', color: '#64748b', bg: 'rgba(100,116,139,0.14)', file: 'src/index.js', exports: '应用入口挂载', internals: 'createRoot(document.getElementById("root")).render(<App />)', imports: 'react-dom/client (createRoot), App, index.css' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/App.js', exports: 'App()', internals: 'todayKey, activeView, searchOpen, lastDeleted, tasks, notes, activeCount, handleShortcut, handleAddTask, handleUpdateTask, handleDeleteTask, handleToggleTask, handleAddNote, handleUpdateNote, handleDeleteNote, handleUndoDelete, handleSelectSearchResult', imports: 'useState, useEffect, getTodayKey, createInitialTasks, createInitialNotes, Navigation, GlobalSearchModal, UndoToast, 4 Views' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/Navigation.js', exports: 'Navigation({ activeView, onSelectView, activeCount, onOpenSearch })', internals: 'NAV_ITEMS', imports: 'onSelectView, onOpenSearch' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/GlobalSearchModal.js', exports: 'GlobalSearchModal({ isOpen, tasks, notes, onSelectResult, onClose })', internals: 'query state, handleKeyDown (Escape)', imports: 'useEffect, useState, formatDisplayDate, searchWorkspace' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/UndoToast.js', exports: 'UndoToast({ deletedItem, onUndo, onDismiss })', internals: '无状态恢复横幅', imports: 'onUndo, onDismiss' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/DashboardView.js', exports: 'DashboardView({ tasks, notes, todayKey, onNavigate, onToggleTask })', internals: 'selectedModule state, currentTime, stats', imports: 'MODULES, getCurrentTimeKey, computeDashboardStats, StatCard, ModuleProgress, WorkloadBreakdown, UpcomingDeadlines, RecentNotesCard' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/StatCard.js', exports: 'StatCard({ label, value, detail, tone = "default" })', internals: '无状态展示组件', imports: '无' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/ModuleProgress.js', exports: 'ModuleProgress({ stats, selectedModule, onSelectModule })', internals: '可点击课程进度条', imports: 'onSelectModule' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/WorkloadBreakdown.js', exports: 'WorkloadBreakdown({ total, byType, byPriority })', internals: 'PRIORITY_ORDER, assignmentPercent, studyPercent', imports: 'PRIORITIES, TASK_TYPES' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/UpcomingDeadlines.js', exports: 'UpcomingDeadlines({ upcoming, todayKey, currentTime, onToggleTask, onNavigate })', internals: 'deadlineStatus,内联完成复选框', imports: 'PRIORITIES, formatDisplayDate, getTaskDeadlineStatus' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/components/dashboard/RecentNotesCard.js', exports: 'RecentNotesCard({ notes, totalNotes, selectedModule, onNavigate })', internals: 'snippet 截断预览', imports: 'formatDisplayDate' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/data/mockData.js', exports: 'MODULES, PRIORITIES, TASK_TYPES, createInitialTasks(todayKey), createInitialNotes(todayKey)', internals: '动态日期偏移 mock 工厂', imports: 'addDays' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/utils/dateUtils.js', exports: 'getTodayKey, parseDateKey, isValidDateKey, isValidTime, getCurrentTimeKey, addDays, formatDisplayDate, moveMonth, getMonthGrid, getTaskDeadlineStatus, isOverdue', internals: '本地 12:00 解析、周一开头月历、精确到分钟状态机', imports: 'Intl.DateTimeFormat' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/utils/dashboardUtils.js', exports: 'getModuleTaskCounts, getRecentNotes, computeDashboardStats', internals: '聚合模块计数、类型占比、优先级分布、最近笔记', imports: 'getTaskDeadlineStatus, sortTasksByDeadline' },
+      { owner: 'feng', badge: '冯凯多', color: '#2563eb', bg: 'rgba(59,130,246,0.14)', file: 'src/utils/searchUtils.js', exports: 'searchWorkspace(tasks, notes, rawQuery)', internals: '大小写不敏感联合匹配', imports: '无' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/utils/taskUtils.js', exports: 'TASK_TITLE_MAX_LENGTH, TASK_DESCRIPTION_MAX_LENGTH, sortTasksByDeadline, sortTasks, filterTasks, getTaskStatusCounts, validateTask', internals: 'PRIORITY_RANK', imports: 'MODULES, PRIORITIES, TASK_TYPES, getTaskDeadlineStatus, isValidDateKey, isValidTime' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TasksView.js', exports: 'TasksView({ tasks, todayKey, onAddTask, onUpdateTask, onDeleteTask, onToggleTask })', internals: 'DEFAULT_FILTERS, RAIL_VIEWS, handleSaveTask, handleDelete, openCreateForm, handleEditTask, handleShowAllTasks, handleResetFilters', imports: 'MODULES, formatDisplayDate, getCurrentTimeKey, filterTasks, getTaskStatusCounts, sortTasks, TaskSummary, TaskFilters, TaskForm, TaskList' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TaskSummary.js', exports: 'TaskSummary({ tasks, todayKey })', internals: 'overallPercent, todayPercent', imports: '无' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TaskFilters.js', exports: 'TaskFilters({ filters, onChange, onReset, hasActiveFilters })', internals: 'updateField(field, value)', imports: 'MODULES, PRIORITIES' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TaskForm.js', exports: 'TaskForm({ initialTask, onSave, onCancel })', internals: 'clearError, handleTitleChange, handleModuleChange, handleTypeChange, handleDateChange, handleTimeChange, handlePriorityChange, handleDescriptionChange, handleSubmit', imports: 'MODULES, PRIORITIES, TASK_TYPES, TASK_TITLE_MAX_LENGTH, TASK_DESCRIPTION_MAX_LENGTH, validateTask' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TaskList.js', exports: 'TaskList({ tasks, visibleTasks, todayKey, currentTime, onToggle, onEdit, onDelete, onAddTask, onShowAll })', internals: '列表计数与双空状态切换', imports: 'TaskCard' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/tasks/TaskCard.js', exports: 'TaskCard({ task, todayKey, currentTime, onToggle, onEdit, onDelete })', internals: 'confirmDelete, handleToggle, handleEdit, handleDelete, handleConfirmDelete, handleCancelDelete', imports: 'PRIORITIES, TASK_TYPES, formatDisplayDate, getTaskDeadlineStatus' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/calendar/CalendarView.js', exports: 'CalendarView({ tasks, todayKey, onAddTask, onUpdateTask, onDeleteTask, onToggleTask })', internals: 'currentTime, selectedDayTasks, handleSelectDate, handleJumpToday, handleChangeMonth, handleSaveTask, handleDeleteTask', imports: 'getCurrentTimeKey, moveMonth, sortTasksByDeadline, TaskForm, DailyTasks, MonthGrid' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/calendar/MonthGrid.js', exports: 'MonthGrid({ monthKey, selectedDate, todayKey, currentTime, tasks, onSelectDate, onChangeMonth, onJumpToday })', internals: 'WEEKDAYS', imports: 'formatDisplayDate, getMonthGrid, getTaskDeadlineStatus' },
+      { owner: 'cheng', badge: 'Chengchao', color: '#dc2626', bg: 'rgba(239,68,68,0.13)', file: 'src/components/calendar/DailyTasks.js', exports: 'DailyTasks({ selectedDate, todayKey, currentTime, tasks, onToggle, onEdit, onDelete, onAddStudySession })', internals: 'getStatusLabel(status), confirmingId', imports: 'PRIORITIES, TASK_TYPES, formatDisplayDate, getTaskDeadlineStatus' },
+      { owner: 'paul', badge: 'Paul Chin', color: '#16a34a', bg: 'rgba(22,163,74,0.14)', file: 'src/utils/noteUtils.js', exports: 'validateNote(draft)', internals: '纯校验函数', imports: '无' },
+      { owner: 'paul', badge: 'Paul Chin', color: '#16a34a', bg: 'rgba(22,163,74,0.14)', file: 'src/components/notes/NotesView.js', exports: 'NotesView({ notes, todayKey, onAddNote, onUpdateNote, onDeleteNote })', internals: 'handleSaveNote, handleDeleteNote, visibleNotes', imports: 'MODULES, NoteCard, NoteForm' },
+      { owner: 'paul', badge: 'Paul Chin', color: '#16a34a', bg: 'rgba(22,163,74,0.14)', file: 'src/components/notes/NoteForm.js', exports: 'NoteForm({ initialNote, todayKey, onSave, onCancel })', internals: 'clearError(field), handleSubmit(e)', imports: 'MODULES, validateNote (from noteUtils.js)' },
+      { owner: 'paul', badge: 'Paul Chin', color: '#16a34a', bg: 'rgba(22,163,74,0.14)', file: 'src/components/notes/NoteCard.js', exports: 'NoteCard({ note, onEdit, onDelete })', internals: 'confirmDelete state', imports: 'formatDisplayDate' }
+    ];
+
+    const tbody = document.getElementById('function-table-body');
+    FILE_INVENTORY.forEach((row) => {
+      const tr = document.createElement('tr');
+      tr.className = 'fn-row transition-opacity duration-200';
+      tr.dataset.owner = row.owner;
+      tr.innerHTML = `
+        <td class="py-2.5 pr-3 align-top whitespace-nowrap font-sans">
+          <span class="inline-block px-2 py-0.5 rounded-full font-semibold" style="color:${row.color}; background:${row.bg};">${row.badge}</span>
+        </td>
+        <td class="py-2.5 pr-3 align-top whitespace-nowrap font-semibold text-[var(--foreground,#0f172a)]">${row.file}</td>
+        <td class="py-2.5 pr-3 align-top text-[var(--foreground,#0f172a)] leading-relaxed">${row.exports}</td>
+        <td class="py-2.5 pr-3 align-top text-[var(--muted-foreground,#475569)] leading-relaxed">${row.internals}</td>
+        <td class="py-2.5 align-top text-[var(--muted-foreground,#475569)] leading-relaxed">${row.imports}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const nodes = document.querySelectorAll('.arch-node');
+    const edges = document.querySelectorAll('.arch-edge');
+    const fnRows = document.querySelectorAll('.fn-row');
+
+    function applyFilter(owner) {
+      filterBtns.forEach((btn) => {
+        const active = btn.dataset.filter === owner;
+        btn.className = active
+          ? 'filter-btn px-2.5 py-1 rounded-md border border-[var(--primary,#2563eb)] bg-[var(--primary,#2563eb)] text-[var(--primary-foreground,#ffffff)] font-medium cursor-pointer'
+          : 'filter-btn px-2.5 py-1 rounded-md border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-85 cursor-pointer';
+      });
+
+      nodes.forEach((node) => {
+        const match = owner === 'all' || node.dataset.owner === owner;
+        node.classList.toggle('is-dimmed', !match);
+      });
+
+      edges.forEach((edge) => {
+        const match = owner === 'all' || edge.dataset.owner === owner;
+        edge.classList.toggle('is-dimmed', !match);
+      });
+
+      fnRows.forEach((row) => {
+        const match = owner === 'all' || row.dataset.owner === owner;
+        row.classList.toggle('is-dimmed', !match);
+      });
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+    });
+
+    function selectNode(id) {
+      const info = NODE_DETAILS[id];
+      if (!info) return;
+
+      nodes.forEach((n) => n.classList.toggle('is-selected', n.dataset.id === id));
+
+      const badge = document.getElementById('detail-badge');
+      badge.textContent = info.ownerLabel;
+      badge.style.color = info.color;
+      badge.style.background = info.bg;
+
+      document.getElementById('detail-title').textContent = info.title;
+      document.getElementById('detail-desc').textContent = info.desc;
+      document.getElementById('detail-state').textContent = info.state;
+      document.getElementById('detail-props').textContent = info.props;
+      document.getElementById('detail-deps').textContent = info.deps;
+    }
+
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => selectNode(node.dataset.id));
+    });
+
+    selectNode('app-js');
+
+    document.getElementById('export-svg-btn').addEventListener('click', () => {
+      const svg = document.getElementById('architecture-svg');
+      const clone = svg.cloneNode(true);
+      const rootStyle = getComputedStyle(document.documentElement);
+      const tokenDefaults = {
+        '--background': '#f8fafc',
+        '--card': '#ffffff',
+        '--content': '#f1f5f9',
+        '--border': '#cbd5e1',
+        '--foreground': '#0f172a',
+        '--muted-foreground': '#475569'
+      };
+      const resolvedTokens = {};
+      Object.entries(tokenDefaults).forEach(([token, fallback]) => {
+        resolvedTokens[token] = rootStyle.getPropertyValue(token).trim() || fallback;
+      });
+
+      const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bgRect.setAttribute('width', '1280');
+      bgRect.setAttribute('height', '1550');
+      bgRect.setAttribute('fill', resolvedTokens['--background']);
+      clone.insertBefore(bgRect, clone.firstChild);
+
+      let serialized = new XMLSerializer().serializeToString(clone);
+      serialized = serialized.replace(/var\((--[a-z-]+)(?:,([^)]+))?\)/g, (match, token, fallback) => {
+        return resolvedTokens[token] || (fallback ? fallback.trim() : match);
+      });
+
+      const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'bito-c304-architecture-8f8f91a.svg';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
